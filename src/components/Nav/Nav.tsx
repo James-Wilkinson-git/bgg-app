@@ -20,7 +20,15 @@ const Nav = () => {
             to="/new-games"
             className="flex p-4 hover:bg-slate-300 rounded-xl"
           >
-            2026 New Games
+            2027 New Games
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/watchlist"
+            className="flex p-4 hover:bg-slate-300 rounded-xl"
+          >
+            Watched Games
           </Link>
         </li>
       </ul>

@@ -6,20 +6,16 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { useWatchlist } from "../../context/WatchlistContext";
+import { WatchlistGame } from "../../types/types";
 
-interface GameDetails {
+interface GameDetails extends WatchlistGame {
   _id: string;
-  id: string;
-  name: string;
   description: string;
-  yearPublished: string;
-  minPlayers: string;
-  maxPlayers: string;
   playingTime: string;
   minAge: string;
   categories: string[];
   mechanics: string[];
-  thumbnail: string;
   designer: string[];
   artist: string[];
   publisher: string[];
@@ -182,6 +178,12 @@ const IndexedDayFilterSelect = memo(function IndexedDayFilterSelect({
 });
 
 const NewGames: React.FC = () => {
+  const {
+    error: watchlistError,
+    isWatched,
+    addGame,
+    removeGame,
+  } = useWatchlist();
   const [gameDetails, setGameDetails] = useState<GameDetails[]>([]);
   const [allGames, setAllGames] = useState<GameDetails[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -276,7 +278,7 @@ const NewGames: React.FC = () => {
           "",
         );
         const q = onlyNewSinceLastRun ? "?sinceLastRun=true" : "";
-        const response = await fetch(`${base}/games/2026${q}`);
+        const response = await fetch(`${base}/games/2027${q}`);
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -391,7 +393,15 @@ const NewGames: React.FC = () => {
 
   return (
     <div className="max-w-[1600px] mx-auto px-3 sm:px-4">
-      <h2 className="text-2xl mb-4">2026 Games</h2>
+      <h2 className="text-2xl mb-4">2027 New Games</h2>
+      {watchlistError ? (
+        <p
+          role="alert"
+          className="mb-4 text-amber-900 bg-amber-50 border border-amber-200 rounded p-3"
+        >
+          {watchlistError}
+        </p>
+      ) : null}
       {loadError ? (
         <p className="mb-4 text-amber-900 bg-amber-50 border border-amber-200 rounded p-3">
           {loadError}
@@ -628,9 +638,21 @@ const NewGames: React.FC = () => {
                         dangerouslySetInnerHTML={{ __html: game.description }}
                       ></span>
                     </p>
-                    <div className="p-4 w-full flex">
+                    <div className="p-4 w-full flex flex-col gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={isWatched(game.id)}
+                        onClick={() =>
+                          isWatched(game.id)
+                            ? removeGame(game.id)
+                            : addGame(game)
+                        }
+                        className="text-center w-full p-4 border-2 border-slate-300 hover:bg-slate-200 rounded"
+                      >
+                        {isWatched(game.id) ? "Stop watching" : "Watch this game"}
+                      </button>
                       <a
-                        className="text-center w-full mt-4 p-4 border-2 border-slate-300 hover:bg-slate-200 rounded"
+                        className="text-center w-full p-4 border-2 border-slate-300 hover:bg-slate-200 rounded"
                         href={`https://boardgamegeek.com/boardgame/${game.id}`}
                         target="_blank"
                         rel="noreferrer"

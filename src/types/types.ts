@@ -75,3 +75,13 @@ export type TGame = {
   comment: string;
   fortrade: number;
 };
+
+export type WatchlistGame = {
+  id: string;
+  name: string;
+  yearPublished: string;
+  thumbnail: string;
+  minPlayers: string;
+  maxPlayers: string;
+  playingTime: string;
+};
