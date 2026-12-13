@@ -9,6 +9,10 @@ import React, {
 import { useWatchlist } from "../../context/WatchlistContext";
 import { WatchlistGame } from "../../types/types";
 
+interface NewGamesProps {
+  year: number;
+}
+
 interface GameDetails extends WatchlistGame {
   _id: string;
   description: string;
@@ -177,7 +181,7 @@ const IndexedDayFilterSelect = memo(function IndexedDayFilterSelect({
   );
 });
 
-const NewGames: React.FC = () => {
+const NewGames: React.FC<NewGamesProps> = ({ year }) => {
   const {
     error: watchlistError,
     isWatched,
@@ -278,7 +282,7 @@ const NewGames: React.FC = () => {
           "",
         );
         const q = onlyNewSinceLastRun ? "?sinceLastRun=true" : "";
-        const response = await fetch(`${base}/games/2027${q}`);
+        const response = await fetch(`${base}/games/${year}${q}`);
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -300,7 +304,7 @@ const NewGames: React.FC = () => {
     };
 
     fetchGameDetails();
-  }, [onlyNewSinceLastRun]);
+  }, [onlyNewSinceLastRun, year]);
 
   const optionsByField = useMemo(() => {
     const o: Partial<Record<GameFilterFieldKey, [string, number][]>> = {};
@@ -393,7 +397,7 @@ const NewGames: React.FC = () => {
 
   return (
     <div className="max-w-[1600px] mx-auto px-3 sm:px-4">
-      <h2 className="text-2xl mb-4">2027 New Games</h2>
+      <h2 className="text-2xl mb-4">{year} New Games</h2>
       {watchlistError ? (
         <p
           role="alert"

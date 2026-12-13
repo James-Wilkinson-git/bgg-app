@@ -26,7 +26,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/new-games",
-        element: <NewGames />,
+        element: <NewGames year={2026} />,
       },
       {
         path: "/watchlist",
