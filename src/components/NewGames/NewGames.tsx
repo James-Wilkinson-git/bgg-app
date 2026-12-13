@@ -196,6 +196,7 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [onlyNewSinceLastRun, setOnlyNewSinceLastRun] = useState(false);
   const [selectedIndexedDate, setSelectedIndexedDate] = useState("");
+  const [hasThumbnailOnly, setHasThumbnailOnly] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const itemsPerPage = 20;
 
@@ -261,15 +262,20 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
     setExcludeByField(emptyFilterRecord());
     setOnlyNewSinceLastRun(false);
     setSelectedIndexedDate("");
+    setHasThumbnailOnly(false);
     setCurrentPage(1);
   }, []);
 
   const filteredGames = useCallback(
     (games: GameDetails[]) =>
-      games.filter((game) =>
-        gamePassesFilters(game, includeByField, excludeByField),
+      games.filter(
+        (game) =>
+          (!hasThumbnailOnly ||
+            (typeof game.thumbnail === "string" &&
+              game.thumbnail.trim() !== "")) &&
+          gamePassesFilters(game, includeByField, excludeByField),
       ),
-    [includeByField, excludeByField],
+    [hasThumbnailOnly, includeByField, excludeByField],
   );
 
   useEffect(() => {
@@ -464,6 +470,25 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
                 onChange={handleIndexedDateChange}
               />
             </div>
+          </div>
+
+          <div className="border border-slate-200 rounded-md bg-white p-3 mb-5">
+            <label
+              htmlFor="filter-has-thumbnail"
+              className="flex items-center gap-2 text-sm text-slate-800 cursor-pointer"
+            >
+              <input
+                id="filter-has-thumbnail"
+                type="checkbox"
+                checked={hasThumbnailOnly}
+                onChange={(event) => {
+                  setHasThumbnailOnly(event.target.checked);
+                  setCurrentPage(1);
+                }}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              Has thumbnail
+            </label>
           </div>
 
           <div className="space-y-5">
