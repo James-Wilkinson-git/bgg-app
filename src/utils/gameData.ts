@@ -29,24 +29,63 @@ export function formatDateOnly(value: unknown): string {
   return d.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
-function isOptionalNullableString(value: unknown): boolean {
-  return value === undefined || value === null || typeof value === "string";
+function toScalarString(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
+}
+
+function toOptionalTimestamp(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value === "string") return value;
+  return undefined;
+}
+
+/**
+ * Validates and normalizes a persisted Watchlist entry (e.g. legacy records
+ * saved with a numeric `id` from the backend API).
+ */
+export function parseWatchlistGame(value: unknown): WatchlistGame | null {
+  if (!value || typeof value !== "object") return null;
+  const game = value as Record<string, unknown>;
+
+  const id = toScalarString(game.id);
+  const yearPublished = toScalarString(game.yearPublished);
+  const minPlayers = toScalarString(game.minPlayers);
+  const maxPlayers = toScalarString(game.maxPlayers);
+  const playingTime = toScalarString(game.playingTime);
+
+  if (
+    !id ||
+    typeof game.name !== "string" ||
+    yearPublished === null ||
+    typeof game.thumbnail !== "string" ||
+    minPlayers === null ||
+    maxPlayers === null ||
+    playingTime === null
+  ) {
+    return null;
+  }
+
+  return {
+    id,
+    name: game.name,
+    yearPublished,
+    thumbnail: game.thumbnail,
+    minPlayers,
+    maxPlayers,
+    playingTime,
+    firstIndexedAt:
+      toOptionalTimestamp(game.firstIndexedAt) ??
+      toOptionalTimestamp(game.dateAdded) ??
+      null,
+    updatedAt: toOptionalTimestamp(game.updatedAt) ?? null,
+  };
 }
 
 export function isWatchlistGame(value: unknown): value is WatchlistGame {
-  if (!value || typeof value !== "object") return false;
-  const game = value as Record<string, unknown>;
-  return (
-    typeof game.id === "string" &&
-    typeof game.name === "string" &&
-    typeof game.yearPublished === "string" &&
-    typeof game.thumbnail === "string" &&
-    typeof game.minPlayers === "string" &&
-    typeof game.maxPlayers === "string" &&
-    typeof game.playingTime === "string" &&
-    isOptionalNullableString(game.firstIndexedAt) &&
-    isOptionalNullableString(game.updatedAt)
-  );
+  return parseWatchlistGame(value) !== null;
 }
 
 /** Projects a game payload down to the fields persisted on the Watchlist. */
@@ -54,13 +93,13 @@ export function toWatchlistGame(
   game: WatchlistGame & Pick<ScrapedGameTimestampFields, "dateAdded">,
 ): WatchlistGame {
   return {
-    id: game.id,
+    id: String(game.id),
     name: game.name,
-    yearPublished: game.yearPublished,
+    yearPublished: String(game.yearPublished),
     thumbnail: game.thumbnail,
-    minPlayers: game.minPlayers,
-    maxPlayers: game.maxPlayers,
-    playingTime: game.playingTime,
+    minPlayers: String(game.minPlayers),
+    maxPlayers: String(game.maxPlayers),
+    playingTime: String(game.playingTime),
     firstIndexedAt: getFirstIndexedAt(game),
     updatedAt: game.updatedAt ?? null,
   };
@@ -68,13 +107,13 @@ export function toWatchlistGame(
 
 function watchlistGamesEqual(a: WatchlistGame, b: WatchlistGame): boolean {
   return (
-    a.id === b.id &&
+    String(a.id) === String(b.id) &&
     a.name === b.name &&
-    a.yearPublished === b.yearPublished &&
+    String(a.yearPublished) === String(b.yearPublished) &&
     a.thumbnail === b.thumbnail &&
-    a.minPlayers === b.minPlayers &&
-    a.maxPlayers === b.maxPlayers &&
-    a.playingTime === b.playingTime &&
+    String(a.minPlayers) === String(b.minPlayers) &&
+    String(a.maxPlayers) === String(b.maxPlayers) &&
+    String(a.playingTime) === String(b.playingTime) &&
     (a.firstIndexedAt ?? null) === (b.firstIndexedAt ?? null) &&
     (a.updatedAt ?? null) === (b.updatedAt ?? null)
   );
@@ -96,12 +135,12 @@ export function mergeWatchlistGames(
 
   const latestById = new Map<string, WatchlistGame>();
   for (const game of latestGames) {
-    latestById.set(game.id, toWatchlistGame(game));
+    latestById.set(String(game.id), toWatchlistGame(game));
   }
 
   let changed = false;
   const next = current.map((existing) => {
-    const updated = latestById.get(existing.id);
+    const updated = latestById.get(String(existing.id));
     if (!updated || watchlistGamesEqual(existing, updated)) {
       return existing;
     }

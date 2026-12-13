@@ -4,6 +4,7 @@ import {
   getFirstIndexedAt,
   isWatchlistGame,
   mergeWatchlistGames,
+  parseWatchlistGame,
   toWatchlistGame,
 } from "./gameData.ts";
 
@@ -45,9 +46,16 @@ test("isWatchlistGame accepts both legacy entries and entries with timestamps", 
   assert.equal(
     isWatchlistGame({
       ...baseGame,
-      updatedAt: 12345,
+      name: 12345,
     }),
     false,
+  );
+  assert.equal(
+    parseWatchlistGame({
+      ...baseGame,
+      updatedAt: 12345,
+    })?.updatedAt,
+    null,
   );
 });
 
@@ -104,4 +112,44 @@ test("mergeWatchlistGames updates data when scraped game changes and preserves o
 
   const unchanged = mergeWatchlistGames(merged.games, merged.games);
   assert.equal(unchanged.changed, false);
+});
+
+test("parseWatchlistGame and mergeWatchlistGames normalize numeric IDs from scraped API records", () => {
+  const numericSaved = {
+    ...baseGame,
+    id: 432156,
+    yearPublished: 2027,
+    minPlayers: 2,
+    maxPlayers: 4,
+    playingTime: 60,
+    dateAdded: "2026-04-01T00:00:00Z",
+    bggDiscoveredAt: "2026-03-30T00:00:00Z",
+  };
+
+  const parsed = parseWatchlistGame(numericSaved);
+  assert.deepEqual(parsed, {
+    ...baseGame,
+    id: "432156",
+    yearPublished: "2027",
+    minPlayers: "2",
+    maxPlayers: "4",
+    playingTime: "60",
+    firstIndexedAt: "2026-04-01T00:00:00Z",
+    updatedAt: null,
+  });
+
+  const merged = mergeWatchlistGames([parsed!], [
+    {
+      ...baseGame,
+      id: 432156 as unknown as string,
+      name: "Updated Numeric Game",
+      yearPublished: "2027",
+      firstIndexedAt: "2026-04-01T00:00:00Z",
+      updatedAt: "2026-05-01T00:00:00Z",
+    },
+  ]);
+
+  assert.equal(merged.changed, true);
+  assert.equal(merged.games[0].id, "432156");
+  assert.equal(merged.games[0].name, "Updated Numeric Game");
 });

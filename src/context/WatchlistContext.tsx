@@ -8,8 +8,8 @@ import {
 } from "react";
 import { WatchlistGame } from "../types/types";
 import {
-  isWatchlistGame,
   mergeWatchlistGames,
+  parseWatchlistGame,
   ScrapedGameTimestampFields,
   toWatchlistGame,
 } from "../utils/gameData";
@@ -26,9 +26,9 @@ type WatchlistState = {
 
 type WatchlistContextValue = WatchlistState & {
   addGame: (game: ScrapedWatchlistInput) => void;
-  removeGame: (id: string) => void;
+  removeGame: (id: string | number) => void;
   syncGames: (latestGames: ReadonlyArray<ScrapedWatchlistInput>) => void;
-  isWatched: (id: string) => boolean;
+  isWatched: (id: string | number) => boolean;
 };
 
 const WatchlistContext = createContext<WatchlistContextValue | undefined>(
@@ -41,11 +41,20 @@ function loadWatchlist(): WatchlistState {
     if (saved === null) return { games: [], error: null };
 
     const parsed: unknown = JSON.parse(saved);
-    if (!Array.isArray(parsed) || !parsed.every(isWatchlistGame)) {
+    if (!Array.isArray(parsed)) {
       throw new Error("Saved watchlist data is invalid.");
     }
 
-    return { games: parsed, error: null };
+    const normalized: WatchlistGame[] = [];
+    for (const item of parsed) {
+      const game = parseWatchlistGame(item);
+      if (!game) {
+        throw new Error("Saved watchlist data is invalid.");
+      }
+      normalized.push(game);
+    }
+
+    return { games: normalized, error: null };
   } catch (error) {
     const detail = error instanceof Error ? error.message : "Unknown error";
     return {
@@ -76,7 +85,12 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
 
   const addGame = useCallback(
     (game: ScrapedWatchlistInput) => {
-      if (gamesRef.current.some((watchedGame) => watchedGame.id === game.id)) {
+      const targetId = String(game.id);
+      if (
+        gamesRef.current.some(
+          (watchedGame) => String(watchedGame.id) === targetId,
+        )
+      ) {
         return;
       }
       saveGames([...gamesRef.current, toWatchlistGame(game)]);
@@ -85,9 +99,16 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
   );
 
   const removeGame = useCallback(
-    (id: string) => {
-      if (!gamesRef.current.some((game) => game.id === id)) return;
-      saveGames(gamesRef.current.filter((game) => game.id !== id));
+    (id: string | number) => {
+      const targetId = String(id);
+      if (
+        !gamesRef.current.some((game) => String(game.id) === targetId)
+      ) {
+        return;
+      }
+      saveGames(
+        gamesRef.current.filter((game) => String(game.id) !== targetId),
+      );
     },
     [saveGames],
   );
@@ -106,7 +127,10 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
   );
 
   const isWatched = useCallback(
-    (id: string) => watchlist.games.some((game) => game.id === id),
+    (id: string | number) => {
+      const targetId = String(id);
+      return watchlist.games.some((game) => String(game.id) === targetId);
+    },
     [watchlist.games],
   );
 
