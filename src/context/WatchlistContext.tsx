@@ -3,11 +3,21 @@ import {
   ReactNode,
   useCallback,
   useContext,
+  useRef,
   useState,
 } from "react";
 import { WatchlistGame } from "../types/types";
+import {
+  isWatchlistGame,
+  mergeWatchlistGames,
+  ScrapedGameTimestampFields,
+  toWatchlistGame,
+} from "../utils/gameData";
 
 const STORAGE_KEY = "bgg-app:watched-games";
+
+type ScrapedWatchlistInput = WatchlistGame &
+  Pick<ScrapedGameTimestampFields, "dateAdded">;
 
 type WatchlistState = {
   games: WatchlistGame[];
@@ -15,28 +25,15 @@ type WatchlistState = {
 };
 
 type WatchlistContextValue = WatchlistState & {
-  addGame: (game: WatchlistGame) => void;
+  addGame: (game: ScrapedWatchlistInput) => void;
   removeGame: (id: string) => void;
+  syncGames: (latestGames: ReadonlyArray<ScrapedWatchlistInput>) => void;
   isWatched: (id: string) => boolean;
 };
 
 const WatchlistContext = createContext<WatchlistContextValue | undefined>(
   undefined,
 );
-
-function isWatchlistGame(value: unknown): value is WatchlistGame {
-  if (!value || typeof value !== "object") return false;
-  const game = value as Record<string, unknown>;
-  return (
-    typeof game.id === "string" &&
-    typeof game.name === "string" &&
-    typeof game.yearPublished === "string" &&
-    typeof game.thumbnail === "string" &&
-    typeof game.minPlayers === "string" &&
-    typeof game.maxPlayers === "string" &&
-    typeof game.playingTime === "string"
-  );
-}
 
 function loadWatchlist(): WatchlistState {
   try {
@@ -60,10 +57,13 @@ function loadWatchlist(): WatchlistState {
 
 export function WatchlistProvider({ children }: { children: ReactNode }) {
   const [watchlist, setWatchlist] = useState(loadWatchlist);
+  const gamesRef = useRef(watchlist.games);
+  gamesRef.current = watchlist.games;
 
   const saveGames = useCallback((games: WatchlistGame[]) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+      gamesRef.current = games;
       setWatchlist({ games, error: null });
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Unknown error";
@@ -75,21 +75,34 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addGame = useCallback(
-    (game: WatchlistGame) => {
-      if (watchlist.games.some((watchedGame) => watchedGame.id === game.id)) {
+    (game: ScrapedWatchlistInput) => {
+      if (gamesRef.current.some((watchedGame) => watchedGame.id === game.id)) {
         return;
       }
-      saveGames([...watchlist.games, game]);
+      saveGames([...gamesRef.current, toWatchlistGame(game)]);
     },
-    [saveGames, watchlist.games],
+    [saveGames],
   );
 
   const removeGame = useCallback(
     (id: string) => {
-      if (!watchlist.games.some((game) => game.id === id)) return;
-      saveGames(watchlist.games.filter((game) => game.id !== id));
+      if (!gamesRef.current.some((game) => game.id === id)) return;
+      saveGames(gamesRef.current.filter((game) => game.id !== id));
     },
-    [saveGames, watchlist.games],
+    [saveGames],
+  );
+
+  const syncGames = useCallback(
+    (latestGames: ReadonlyArray<ScrapedWatchlistInput>) => {
+      const { games, changed } = mergeWatchlistGames(
+        gamesRef.current,
+        latestGames,
+      );
+      if (changed) {
+        saveGames(games);
+      }
+    },
+    [saveGames],
   );
 
   const isWatched = useCallback(
@@ -99,7 +112,7 @@ export function WatchlistProvider({ children }: { children: ReactNode }) {
 
   return (
     <WatchlistContext.Provider
-      value={{ ...watchlist, addGame, removeGame, isWatched }}
+      value={{ ...watchlist, addGame, removeGame, syncGames, isWatched }}
     >
       {children}
     </WatchlistContext.Provider>

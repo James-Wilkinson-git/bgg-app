@@ -8,6 +8,12 @@ import React, {
 } from "react";
 import { useWatchlist } from "../../context/WatchlistContext";
 import { WatchlistGame } from "../../types/types";
+import { getApiBaseUrl } from "../../utils/api";
+import {
+  formatDateOnly,
+  formatGameDate,
+  getFirstIndexedAt,
+} from "../../utils/gameData";
 import { hasRealGameThumbnail } from "./gameThumbnail";
 
 interface NewGamesProps {
@@ -23,11 +29,10 @@ interface GameDetails extends WatchlistGame {
   designer: string[];
   artist: string[];
   publisher: string[];
-  /** ISO date from MongoDB / scrape */
-  bggDiscoveredAt?: string | null;
-  /** When this app first upserted the game document (see scripts/scrape.js). */
+  /** When a game-discovery scrape first recorded the game. */
   firstIndexedAt?: string | null;
   dateAdded?: string | null;
+  /** When a game-discovery scrape last updated the game's data. */
   updatedAt?: string | null;
 }
 
@@ -77,16 +82,6 @@ function emptyFilterRecord(): Record<GameFilterFieldKey, string[]> {
   };
 }
 
-function formatGameDate(value: unknown): string {
-  if (value == null || value === "") return "—";
-  const d = new Date(String(value));
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
 /** Local calendar day as YYYY-MM-DD for an ISO / Mongo date string. */
 function localCalendarDateKey(value: unknown): string | null {
   if (value == null || value === "") return null;
@@ -100,7 +95,7 @@ function localCalendarDateKey(value: unknown): string | null {
 
 /** Day the game was first indexed in this app’s database. */
 function indexedLocalDateKey(game: GameDetails): string | null {
-  return localCalendarDateKey(game.firstIndexedAt ?? game.dateAdded);
+  return localCalendarDateKey(getFirstIndexedAt(game));
 }
 
 function formatLocalDateKeyLabel(key: string): string {
@@ -108,13 +103,6 @@ function formatLocalDateKeyLabel(key: string): string {
   if (!m) return key;
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   if (Number.isNaN(d.getTime())) return key;
-  return d.toLocaleDateString(undefined, { dateStyle: "medium" });
-}
-
-function formatDateOnly(value: unknown): string {
-  if (value == null || value === "") return "—";
-  const d = new Date(String(value));
-  if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
@@ -187,6 +175,7 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
     isWatched,
     addGame,
     removeGame,
+    syncGames,
   } = useWatchlist();
   const [gameDetails, setGameDetails] = useState<GameDetails[]>([]);
   const [allGames, setAllGames] = useState<GameDetails[]>([]);
@@ -281,21 +270,19 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
       setLoading(true);
       setLoadError(null);
       try {
-        const base = (import.meta.env.VITE_API_URL ?? "/api").replace(
-          /\/$/,
-          "",
-        );
+        const base = getApiBaseUrl();
         const q = onlyNewSinceLastRun ? "?sinceLastRun=true" : "";
         const response = await fetch(`${base}/games/${year}${q}`);
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
         const data = await response.json();
-        const games = [...(data.games ?? [])].sort(
+        const games: GameDetails[] = [...(data.games ?? [])].sort(
           (a, b) => Number(b.id) - Number(a.id),
         );
         setGameDetails(games);
         setAllGames(games);
+        syncGames(games);
       } catch {
         setLoadError(
           "Could not load games. Start the API (e.g. port 4000) or check your network.",
@@ -308,7 +295,7 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
     };
 
     fetchGameDetails();
-  }, [onlyNewSinceLastRun, year]);
+  }, [onlyNewSinceLastRun, syncGames, year]);
 
   const optionsByField = useMemo(() => {
     const o: Partial<Record<GameFilterFieldKey, [string, number][]>> = {};
@@ -459,12 +446,12 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
           <div className="border border-slate-200 rounded-md bg-white overflow-hidden mb-5">
             <div className="px-2 py-1.5 bg-slate-100 border-b border-slate-200">
               <span className="text-sm font-semibold text-slate-800">
-                New Games Added On:
+                First indexed on:
               </span>
             </div>
             <div className="p-2">
               <label htmlFor="filter-indexed-date" className="sr-only">
-                Filter by the day the game was first added
+                Filter by the day the game was first indexed
               </label>
               <IndexedDayFilterSelect
                 id="filter-indexed-date"
@@ -625,17 +612,15 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
                     </h3>
                     <p className="text-sm text-slate-600 mb-3 flex flex-wrap gap-x-4 gap-y-1">
                       <span>
-                        <strong className="text-slate-700">Indexed:</strong>{" "}
-                        {formatDateOnly(game.firstIndexedAt ?? game.dateAdded)}
+                        <strong className="text-slate-700">
+                          First indexed:
+                        </strong>{" "}
+                        {formatDateOnly(getFirstIndexedAt(game))}
                       </span>
                       <span>
                         <strong className="text-slate-700">
-                          BGG discovered:
+                          Last updated:
                         </strong>{" "}
-                        {formatDateOnly(game.bggDiscoveredAt)}
-                      </span>
-                      <span>
-                        <strong className="text-slate-700">Updated:</strong>{" "}
                         {formatGameDate(game.updatedAt)}
                       </span>
                     </p>

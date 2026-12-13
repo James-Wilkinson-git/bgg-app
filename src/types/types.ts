@@ -6,4 +6,6 @@ export type WatchlistGame = {
   minPlayers: string;
   maxPlayers: string;
   playingTime: string;
+  firstIndexedAt?: string | null;
+  updatedAt?: string | null;
 };
