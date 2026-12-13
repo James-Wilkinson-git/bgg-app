@@ -1,38 +1,45 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
+
+const linkClassName = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center justify-center px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
+    isActive
+      ? "bg-slate-900 text-white"
+      : "text-slate-700 hover:bg-slate-300"
+  }`;
 
 const Nav = () => {
   return (
-    <div className="flex flex-col md:flex-row gap-4">
-      <h1 className="text-4xl leading-[inherit]">James BGG Stats</h1>
-      <ul className=" flex">
+    <nav
+      aria-label="Primary navigation"
+      className="flex flex-col md:flex-row md:items-center gap-3"
+    >
+      <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 md:mr-2">
+        James BGG Stats
+      </h1>
+      <ul className="flex flex-wrap gap-1">
         <li>
-          <Link to="/" className="flex p-4 hover:bg-slate-300 rounded-xl">
+          <NavLink to="/" end className={linkClassName}>
             Home
-          </Link>
+          </NavLink>
         </li>
         <li>
-          <Link to="/games" className="flex p-4 hover:bg-slate-300 rounded-xl">
-            Games
-          </Link>
-        </li>
-        <li>
-          <Link
+          <NavLink
             to="/new-games"
-            className="flex p-4 hover:bg-slate-300 rounded-xl"
+            className={linkClassName}
           >
             2026 New Games
-          </Link>
+          </NavLink>
         </li>
         <li>
-          <Link
+          <NavLink
             to="/watchlist"
-            className="flex p-4 hover:bg-slate-300 rounded-xl"
+            className={linkClassName}
           >
             Watched Games
-          </Link>
+          </NavLink>
         </li>
       </ul>
-    </div>
+    </nav>
   );
 };
 

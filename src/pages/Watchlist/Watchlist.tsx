@@ -15,20 +15,20 @@ const Watchlist = () => {
         </p>
       ) : null}
       {games.length === 0 ? (
-        <p className="text-slate-600">
-          You have no watched games yet. Add games from the 2027 New Games page.
+        <p className="rounded-lg border border-slate-200 bg-white p-6 text-slate-600">
+          You have no watched games yet. Add games from a New Games page.
         </p>
       ) : (
         <div className="space-y-4">
           {games.map((game) => (
             <article
               key={game.id}
-              className="flex flex-col sm:flex-row shadow border border-slate-200 bg-white rounded overflow-hidden"
+              className="flex flex-col sm:flex-row shadow-sm border border-slate-200 bg-white rounded-xl overflow-hidden"
             >
               <img
                 src={game.thumbnail}
                 alt={game.name}
-                className="w-full sm:w-48 object-cover object-top"
+                className="w-full sm:w-48 aspect-[4/3] sm:aspect-auto object-cover object-top bg-slate-100"
                 loading="lazy"
               />
               <div className="flex flex-col gap-2 p-4">

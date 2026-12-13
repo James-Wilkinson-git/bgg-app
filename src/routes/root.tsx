@@ -13,8 +13,13 @@ export default function Root() {
         <div className="w-full bg-slate-100 p-4">
           <Outlet />
         </div>
-        <div className="w-full bg-slate-100 p-4">
-          <img src={BggLogo} alt="Board Game Geek Logo" className="w-64 mx-auto" />
+        <div className="w-full bg-slate-100 px-4 pb-6">
+          <img
+            src={BggLogo}
+            alt="BoardGameGeek"
+            className="w-48 sm:w-64 mx-auto"
+            loading="lazy"
+          />
         </div>
       </div>
     </WatchlistProvider>

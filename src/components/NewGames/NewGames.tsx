@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { useWatchlist } from "../../context/WatchlistContext";
 import { WatchlistGame } from "../../types/types";
-import { hasRealGameThumbnail } from "../../utils/gameThumbnail";
+import { hasRealGameThumbnail } from "./gameThumbnail";
 
 interface NewGamesProps {
   year: number;
@@ -17,7 +17,6 @@ interface NewGamesProps {
 interface GameDetails extends WatchlistGame {
   _id: string;
   description: string;
-  playingTime: string;
   minAge: string;
   categories: string[];
   mechanics: string[];
@@ -368,17 +367,22 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
 
   if (loading) {
     return (
-      <p>
+      <div
+        className="min-h-64 flex items-center justify-center"
+        role="status"
+        aria-live="polite"
+      >
         <button
           type="button"
-          className="inline-flex items-center px-4 py-2 font-semibold leading-6 text-sm shadow rounded-md text-white bg-indigo-500 hover:bg-indigo-400 transition ease-in-out duration-150 cursor-not-allowed"
+          className="inline-flex items-center px-4 py-3 font-semibold text-sm shadow rounded-lg text-white bg-indigo-600 cursor-wait"
           disabled
         >
           <svg
-            className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+            className="animate-spin -ml-1 mr-3 h-5 w-5"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
+            aria-hidden="true"
           >
             <circle
               className="opacity-25"
@@ -394,9 +398,9 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
               d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
             ></path>
           </svg>
-          Loading... this may take a while I'm on free tier servers
+          Loading games
         </button>
-      </p>
+      </div>
     );
   }
 

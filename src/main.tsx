@@ -6,7 +6,6 @@ import ErrorPage from "./routes/error-page";
 import "./index.css";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Home from "./pages/Home/Home.tsx";
-import Games from "./pages/Games/Games.tsx";
 import NewGames from "./components/NewGames/NewGames.tsx";
 import Watchlist from "./pages/Watchlist/Watchlist.tsx";
 
@@ -19,10 +18,6 @@ const router = createBrowserRouter([
       {
         path: "/",
         element: <Home />,
-      },
-      {
-        path: "/games",
-        element: <Games />,
       },
       {
         path: "/new-games",
