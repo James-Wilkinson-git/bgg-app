@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { useWatchlist } from "../../context/WatchlistContext";
 import { WatchlistGame } from "../../types/types";
+import { hasRealGameThumbnail } from "../../utils/gameThumbnail";
 
 interface NewGamesProps {
   year: number;
@@ -270,9 +271,7 @@ const NewGames: React.FC<NewGamesProps> = ({ year }) => {
     (games: GameDetails[]) =>
       games.filter(
         (game) =>
-          (!hasThumbnailOnly ||
-            (typeof game.thumbnail === "string" &&
-              game.thumbnail.trim() !== "")) &&
+          (!hasThumbnailOnly || hasRealGameThumbnail(game.thumbnail)) &&
           gamePassesFilters(game, includeByField, excludeByField),
       ),
     [hasThumbnailOnly, includeByField, excludeByField],
